@@ -1,0 +1,25 @@
+diff --git a/node_modules/facebook-event-scraper/dist/utils/htmlParser.js b/node_modules/facebook-event-scraper/dist/utils/htmlParser.js
+index bb90ee0..048a962 100644
+--- a/node_modules/facebook-event-scraper/dist/utils/htmlParser.js
++++ b/node_modules/facebook-event-scraper/dist/utils/htmlParser.js
+@@ -83,15 +83,16 @@ exports.getUserStats = getUserStats;
+ // Only called for non-online events
+ const getLocation = (html) => {
+     var _a, _b, _c, _d, _e, _f, _g, _h;
++    // The event itself has event_place set to null for events with no locations set. Check this first, since other event_place fields in the HTML can belong to other events (eg suggested events)
++    const { jsonData: eventData } = (0, json_1.findJsonInString)(html, 'event', (candidate) => candidate.day_time_sentence);
++    if ((eventData === null || eventData === void 0 ? void 0 : eventData.event_place) === null) {
++        return null;
++    }
+     const { jsonData, startIndex } = (0, json_1.findJsonInString)(html, 'event_place', (candidate) => 'location' in candidate);
+     // If there is no start index, it means the event_place field wasn't found in the HTML
+     if (startIndex === -1) {
+         throw new Error('No location information found, please verify that your event URL is correct');
+     }
+-    // If jsonData is null, it means we did find the event_place field but it was set to null. This happens for events with no locations set
+-    if (jsonData === null) {
+-        return null;
+-    }
+     return {
+         id: jsonData.id,
+         name: jsonData.name,

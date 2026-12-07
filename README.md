@@ -57,6 +57,7 @@ npm run sync       # aktualizuje data/events.json i generuje public/allinuj.ics 
 
 - **„No event data found…” na GitHub Actions, a lokalnie działa:** FB blokuje IP serwerów GitHuba. Dodaj sekret `FB_COOKIES` (`c_user=...; xs=...` z pobocznego konta FB, z DevTools → Application → Cookies). Cookies wygasają co jakiś czas.
 - **Błąd także lokalnie:** FB zmienił HTML. Zaktualizuj bibliotekę (`npm install facebook-event-scraper@latest`) i uruchom testy.
+- **Tymczasowa łatka biblioteki:** `patches/facebook-event-scraper+0.2.8.patch` naprawia błąd wersji 0.2.8, przez który wydarzenia bez ustawionego miejsca wypadały z kalendarza ([issue #41](https://github.com/francescov1/facebook-event-scraper/issues/41), [PR #42](https://github.com/francescov1/facebook-event-scraper/pull/42)). Nakłada ją `patch-package` przy każdym `npm install` / `npm ci`. Gdy wyjdzie wersja z poprawką: zaktualizuj bibliotekę, usuń katalog `patches/`, z `package.json` usuń `patch-package` i skrypt `postinstall`, a potem uruchom testy (`test/fbScraper.test.ts` sprawdza ten przypadek).
 - Gdy pobieranie się nie uda, poprzednia wersja kalendarza zostaje online. Nic nie znika.
 
 > Regulamin Facebooka zabrania automatycznego scrapowania. Skala jest minimalna (jedna publiczna strona, 4 razy dziennie, pauza 2 s między zapytaniami), ale korzystasz na własną odpowiedzialność.
@@ -84,3 +85,4 @@ Skrypt nie przywraca wydarzeń, które usuniesz z tego kalendarza ręcznie.
 | `src/mapEvent.ts`, `src/calendar.ts` | opcjonalna synchronizacja przez Google Calendar API |
 | `src/index.ts` | orkiestracja, log, kod wyjścia |
 | `test/` | testy jednostkowe (`npm test`) |
+| `patches/` | tymczasowe łatki zależności (patch-package) |

@@ -11,7 +11,8 @@
     "sync": "tsx src/index.ts",
     "sync:dry": "tsx src/index.ts --dry-run",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@googleapis/calendar": "20.2.0",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@types/node": "^20.19.43",
     "@types/nodemailer": "^8.0.2",
+    "patch-package": "^8.0.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12"
