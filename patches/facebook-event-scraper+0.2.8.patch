@@ -1,3 +1,18 @@
+diff --git a/node_modules/facebook-event-scraper/dist/utils/eventListParser.js b/node_modules/facebook-event-scraper/dist/utils/eventListParser.js
+index 24edd3a..5397c47 100644
+--- a/node_modules/facebook-event-scraper/dist/utils/eventListParser.js
++++ b/node_modules/facebook-event-scraper/dist/utils/eventListParser.js
+@@ -6,6 +6,10 @@ const enums_1 = require("../enums");
+ const getEventListFromPageOrProfile = (html) => {
+     const { jsonData } = (0, json_1.findJsonInString)(html, 'collection');
+     if (!jsonData) {
++        // When there are no events to list, the events tab is present but has no collections, only a null state message
++        if (html.includes('"all_collections":{"nodes":[]},"null_state_message"')) {
++            return [];
++        }
+         throw new Error('No event data found, please verify that your URL is correct and the events are accessible without authentication');
+     }
+     const events = [];
 diff --git a/node_modules/facebook-event-scraper/dist/utils/htmlParser.js b/node_modules/facebook-event-scraper/dist/utils/htmlParser.js
 index bb90ee0..048a962 100644
 --- a/node_modules/facebook-event-scraper/dist/utils/htmlParser.js

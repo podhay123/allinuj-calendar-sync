@@ -40,3 +40,38 @@ describe('facebook-event-scraper: getLocation', () => {
     expect(getLocation(html)).toMatchObject({ name: 'HEVRE' });
   });
 });
+
+// Gdy strona nie ma nadchodzących wydarzeń, FB nie wysyła pola „collection”, a biblioteka uznaje to za błąd
+// (https://github.com/francescov1/facebook-event-scraper/issues/30). Łatka odróżnia pustą zakładkę od braku danych.
+const { getEventListFromPageOrProfile } = require('facebook-event-scraper/dist/utils/eventListParser') as {
+  getEventListFromPageOrProfile: (html: string) => { id: string; name: string; isPast: boolean }[];
+};
+
+const eventsTab = (nodes: string) =>
+  '<script>{"timeline_nav_app_sections":{"edges":[{"node":{"name":"Photos","all_collections":{"nodes":[{"tab_key":"photos_by","id":"1"}]}}}]},' +
+  `"section_actions_renderer":null,"all_collections":{"nodes":[${nodes}]},"null_state_message":{"ranges":[],"text":"No events to show"}}</script>`;
+
+describe('facebook-event-scraper: getEventListFromPageOrProfile', () => {
+  it('zwraca pustą listę, gdy strona nie ma nadchodzących wydarzeń', () => {
+    expect(getEventListFromPageOrProfile(eventsTab(''))).toEqual([]);
+  });
+
+  it('rzuca wyjątek, gdy na stronie nie ma zakładki wydarzeń (np. ekran logowania)', () => {
+    expect(() => getEventListFromPageOrProfile('<html><form id="login_form"></form></html>')).toThrow(
+      'No event data found',
+    );
+  });
+
+  it('rzuca wyjątek, gdy zakładka ma zawartość w nieznanym formacie', () => {
+    expect(() => getEventListFromPageOrProfile(eventsTab('{"nowy_format":{}}'))).toThrow('No event data found');
+  });
+
+  it('zwraca wydarzenia z niepustej listy', () => {
+    const html = eventsTab(
+      '{"style_renderer":{"collection":{"name":"Upcoming","pageItems":{"edges":[{"node":{"node":{"id":"5","name":"Karaoke",' +
+        '"url":"https://www.facebook.com/events/5/","day_time_sentence":"Thu, Jan 7","is_canceled":false},' +
+        '"actions_renderer":{"event":{"is_past":false}}}}]}}}}',
+    );
+    expect(getEventListFromPageOrProfile(html)).toMatchObject([{ id: '5', name: 'Karaoke', isPast: false }]);
+  });
+});
