@@ -5,6 +5,8 @@ import type { NotifyConfig } from './notify.js';
 export interface Config {
   /** Strony FB, z których bierzemy wydarzenia. */
   fbPageUrls: string[];
+  /** Numer przebiegu workflow na GitHubie; undefined = uruchomienie lokalne. */
+  runNumber: number | undefined;
   /** Opcjonalne cookies FB ("c_user=...; xs=..."), gdyby FB zaczął wymagać logowania. */
   fbCookies: string | undefined;
   /** Pauza między zapytaniami do FB (ms). */
@@ -61,6 +63,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
 
   const config: Config = {
     fbPageUrls: loadFbPageUrls(env),
+    runNumber: Number(env.GITHUB_RUN_NUMBER) || undefined,
     fbCookies: env.FB_COOKIES?.trim() || undefined,
     requestDelayMs: Number(env.REQUEST_DELAY_MS ?? 2000),
     storePath: env.STORE_PATH?.trim() || 'data/events.json',

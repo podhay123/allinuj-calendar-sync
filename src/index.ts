@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from './config.js';
 import { createCalendarClient, upsertEvent, type UpsertResult } from './calendar.js';
-import { fetchUpcomingEvents } from './fetchEvents.js';
+import { fetchUpcomingEvents, pagesForRun } from './fetchEvents.js';
 import { buildIcs } from './ics.js';
 import { toCalendarEvent, TIME_ZONE } from './mapEvent.js';
 import type { AllInEvent } from './normalize.js';
@@ -73,9 +73,10 @@ async function main(): Promise<number> {
   const config = loadConfig();
   const now = Date.now() / 1000;
 
-  console.log(`Pobieram wydarzenia z ${config.fbPageUrls.length} stron FB${config.fbCookies ? ' (z cookies)' : ''}…`);
+  const pageUrls = pagesForRun(config.fbPageUrls, config.runNumber);
+  console.log(`Pobieram wydarzenia z ${pageUrls.length} z ${config.fbPageUrls.length} stron FB${config.fbCookies ? ' (z cookies)' : ''}…`);
   const { events: scraped, failures } = await fetchUpcomingEvents({
-    pageUrls: config.fbPageUrls,
+    pageUrls,
     cookies: config.fbCookies,
     delayMs: config.requestDelayMs,
     log: console.log,
