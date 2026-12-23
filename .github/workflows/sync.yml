@@ -45,7 +45,7 @@ jobs:
         continue-on-error: true # nawet przy częściowym błędzie publikujemy to, co się udało
         run: npm run sync
         env:
-          FB_PAGE_URL: ${{ vars.FB_PAGE_URL }}
+          FB_PAGE_URLS: ${{ vars.FB_PAGE_URLS }}
           FB_COOKIES: ${{ secrets.FB_COOKIES }}
           # Powiadomienia e-mail o nowych wydarzeniach (wyłączone, dopóki nie ma SMTP_USER i SMTP_PASS)
           SMTP_USER: ${{ secrets.SMTP_USER }}

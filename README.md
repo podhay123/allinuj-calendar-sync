@@ -1,11 +1,12 @@
 # allinuj-calendar-sync
 
-Co 6 godzin pobiera nadchodzące wydarzenia ze strony [All in UJ na Facebooku](https://www.facebook.com/allinuj), publikuje je jako **kalendarz do subskrypcji (.ics)** na GitHub Pages i wysyła **maila o każdym nowym wydarzeniu**. Wklejasz adres raz do Google Calendar, Apple Calendar albo Outlooka, a nowe wydarzenia pojawiają się same, bez wchodzenia na FB/IG.
+Co 6 godzin pobiera nadchodzące wydarzenia z pięciu stron All in UJ na Facebooku ([główna](https://www.facebook.com/allinuj), [nauka](https://www.facebook.com/AllInUJnauka), [impreza](https://www.facebook.com/allinujimpreza), [kultura](https://www.facebook.com/allinujkultura), [sport](https://www.facebook.com/AllInUJSport)), publikuje je jako **kalendarz do subskrypcji (.ics)** na GitHub Pages i wysyła **maila o każdym nowym wydarzeniu**. Wklejasz adres raz do Google Calendar, Apple Calendar albo Outlooka, a nowe wydarzenia pojawiają się same, bez wchodzenia na FB/IG.
 
 - **Darmowe:** scraping publicznej zakładki Wydarzenia (biblioteka [`facebook-event-scraper`](https://github.com/francescov1/facebook-event-scraper)), bez logowania, bez płatnych API i serwerów.
 - **Stabilne ID:** każde wydarzenie ma stały `UID` oparty na ID z FB, więc zmiana godziny czy miejsca aktualizuje wpis, zamiast go dublować.
 - **Historia:** stan trzymany jest w `data/events.json`, a workflow commituje go po każdej zmianie. Wydarzenia, które się odbyły albo zniknęły z FB, zostają w kalendarzu (przez 180 dni). Odwołane dostają prefiks `[ODWOŁANE]`.
-- **Głośno pada:** błąd = nieudany workflow = mail od GitHuba.
+- **Kilka stron, bez duplikatów:** część wydarzeń jest tylko na stronie filaru, a część na kilku stronach naraz; te drugie rozpoznajemy po ID z FB. Własną listę stron ustawisz zmienną repo `FB_PAGE_URLS` (adresy po przecinku).
+- **Głośno pada:** błąd = nieudany workflow = mail od GitHuba. Awaria jednej strony nie blokuje pozostałych: kalendarz się zaktualizuje, a workflow i tak zgłosi błąd.
 
 ## Adres kalendarza
 
@@ -60,7 +61,7 @@ npm run sync       # aktualizuje data/events.json i generuje public/allinuj.ics 
 - **Tymczasowa łatka biblioteki:** `patches/facebook-event-scraper+0.2.8.patch` naprawia błąd wersji 0.2.8, przez który wydarzenia bez ustawionego miejsca wypadały z kalendarza ([issue #41](https://github.com/francescov1/facebook-event-scraper/issues/41), [PR #42](https://github.com/francescov1/facebook-event-scraper/pull/42)). Druga poprawka w tym samym pliku sprawia, że brak nadchodzących wydarzeń na stronie FB daje pustą listę zamiast błędu „No event data found…” ([issue #30](https://github.com/francescov1/facebook-event-scraper/issues/30)); taki przebieg kończy się sukcesem, a kalendarz zachowuje dotychczasowe wydarzenia. Nakłada ją `patch-package` przy każdym `npm install` / `npm ci`. Gdy wyjdzie wersja z obiema poprawkami: zaktualizuj bibliotekę, usuń katalog `patches/`, z `package.json` usuń `patch-package` i skrypt `postinstall`, a potem uruchom testy (`test/fbScraper.test.ts` sprawdza oba przypadki).
 - Gdy pobieranie się nie uda, poprzednia wersja kalendarza zostaje online. Nic nie znika.
 
-> Regulamin Facebooka zabrania automatycznego scrapowania. Skala jest minimalna (jedna publiczna strona, 4 razy dziennie, pauza 2 s między zapytaniami), ale korzystasz na własną odpowiedzialność.
+> Regulamin Facebooka zabrania automatycznego scrapowania. Skala jest minimalna (pięć publicznych stron jednej organizacji, 4 razy dziennie, pauza 2 s między zapytaniami), ale korzystasz na własną odpowiedzialność.
 
 ## Opcjonalnie: Google Calendar API
 
@@ -76,7 +77,7 @@ Skrypt nie przywraca wydarzeń, które usuniesz z tego kalendarza ręcznie.
 ## Struktura
 | Plik | Rola |
 |---|---|
-| `src/fetchEvents.ts` | pobranie listy i szczegółów wydarzeń z FB (z ponawianiem) |
+| `src/fetchEvents.ts` | pobranie list i szczegółów wydarzeń ze stron FB (z ponawianiem, bez duplikatów) |
 | `src/normalize.ts` | dane z FB → `AllInEvent` (wydarzenia wielodniowe rozbite na dni) |
 | `src/store.ts` | stan między uruchomieniami (`data/events.json`), scalanie i retencja |
 | `src/ics.ts` | generowanie pliku `.ics` (RFC 5545) |

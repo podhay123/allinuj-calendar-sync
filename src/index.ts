@@ -73,15 +73,15 @@ async function main(): Promise<number> {
   const config = loadConfig();
   const now = Date.now() / 1000;
 
-  console.log(`Pobieram wydarzenia z ${config.fbPageUrl}${config.fbCookies ? ' (z cookies)' : ''}…`);
+  console.log(`Pobieram wydarzenia z ${config.fbPageUrls.length} stron FB${config.fbCookies ? ' (z cookies)' : ''}…`);
   const { events: scraped, failures } = await fetchUpcomingEvents({
-    pageUrl: config.fbPageUrl,
+    pageUrls: config.fbPageUrls,
     cookies: config.fbCookies,
     delayMs: config.requestDelayMs,
     log: console.log,
   });
   for (const ev of scraped) console.log(`  ${describe(ev)}`);
-  for (const f of failures) console.error(`  BŁĄD pobierania szczegółów: ${f.name} (${f.id}): ${f.error}`);
+  for (const f of failures) console.error(`  BŁĄD pobierania: ${f.source}: ${f.error}`);
 
   const stored = loadStore(config.storePath);
   const merged = mergeEvents(stored, scraped, now);

@@ -27,38 +27,54 @@ export function normalizePageUrl(url: string): string {
 
 export interface FetchResult {
   events: AllInEvent[];
-  /** Wydarzenia z listy, których szczegółów nie udało się pobrać. */
-  failures: { id: string; name: string; error: string }[];
+  /** Strony i wydarzenia, których nie udało się pobrać. */
+  failures: { source: string; error: string }[];
 }
 
+const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
 export async function fetchUpcomingEvents(opts: {
-  pageUrl: string;
+  pageUrls: string[];
   cookies?: string;
   delayMs: number;
   log?: (msg: string) => void;
 }): Promise<FetchResult> {
   const log = opts.log ?? (() => {});
   const scrapeOpts: ScrapeOptions = opts.cookies ? { cookies: opts.cookies } : {};
-
-  // Błąd tutaj (np. ekran logowania FB) przerywa cały przebieg.
-  const list = await withRetry(() =>
-    scrapeFbEventList(normalizePageUrl(opts.pageUrl), EventType.Upcoming, scrapeOpts),
-  );
-  log(`Na FB jest ${list.length} nadchodzących wydarzeń.`);
-
-  const byId = new Map<string, AllInEvent>();
   const failures: FetchResult['failures'] = [];
 
-  for (const [i, item] of list.entries()) {
-    if (item.isPast) continue;
+  // To samo wydarzenie bywa na kilku stronach (i kilka razy na jednej, gdy jest wielodniowe): ID jest wspólne.
+  const names = new Map<string, string>();
+  for (const [i, pageUrl] of opts.pageUrls.entries()) {
     if (i > 0) await sleep(opts.delayMs);
     try {
-      const data = await withRetry(() => scrapeFbEventFromFbid(item.id, scrapeOpts));
-      // Wydarzenia wielodniowe mogą pojawić się na liście kilka razy, więc deduplikujemy po ID.
+      const list = await withRetry(() =>
+        scrapeFbEventList(normalizePageUrl(pageUrl), EventType.Upcoming, scrapeOpts),
+      );
+      const upcoming = list.filter((item) => !item.isPast);
+      for (const item of upcoming) names.set(item.id, item.name);
+      log(`  ${pageUrl}: ${upcoming.length} nadchodzących`);
+    } catch (err) {
+      failures.push({ source: `strona ${pageUrl}`, error: errorMessage(err) });
+    }
+  }
+  // Nic się nie pobrało (np. ekran logowania FB): przerywamy cały przebieg.
+  if (failures.length === opts.pageUrls.length) {
+    throw new Error(
+      'Nie udało się pobrać żadnej strony FB:\n' + failures.map((f) => `  ${f.source}: ${f.error}`).join('\n'),
+    );
+  }
+  log(`Na FB jest ${names.size} nadchodzących wydarzeń (bez powtórzeń).`);
+
+  const byId = new Map<string, AllInEvent>();
+  for (const [id, name] of names) {
+    await sleep(opts.delayMs);
+    try {
+      const data = await withRetry(() => scrapeFbEventFromFbid(id, scrapeOpts));
+      // Kilka dat jednego wydarzenia wielodniowego opisuje te same wystąpienia, więc deduplikujemy po ID.
       for (const ev of normalizeEvent(data)) byId.set(ev.fbId, ev);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      failures.push({ id: item.id, name: item.name, error: msg });
+      failures.push({ source: `wydarzenie ${name} (${id})`, error: errorMessage(err) });
     }
   }
 

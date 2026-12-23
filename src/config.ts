@@ -3,8 +3,8 @@ import process from 'node:process';
 import type { NotifyConfig } from './notify.js';
 
 export interface Config {
-  /** Strona FB, z której bierzemy wydarzenia, np. https://www.facebook.com/allinuj */
-  fbPageUrl: string;
+  /** Strony FB, z których bierzemy wydarzenia. */
+  fbPageUrls: string[];
   /** Opcjonalne cookies FB ("c_user=...; xs=..."), gdyby FB zaczął wymagać logowania. */
   fbCookies: string | undefined;
   /** Pauza między zapytaniami do FB (ms). */
@@ -22,6 +22,20 @@ export interface Config {
   /** Wyślij mail testowy (sprawdzenie konfiguracji SMTP). */
   notifyTest: boolean;
   dryRun: boolean;
+}
+
+/** Strona główna i cztery filary: część wydarzeń jest tylko na stronie filaru. */
+const DEFAULT_FB_PAGES = [
+  'https://www.facebook.com/allinuj',
+  'https://www.facebook.com/AllInUJnauka',
+  'https://www.facebook.com/allinujimpreza',
+  'https://www.facebook.com/allinujkultura',
+  'https://www.facebook.com/AllInUJSport',
+];
+
+function loadFbPageUrls(env: NodeJS.ProcessEnv): string[] {
+  const urls = (env.FB_PAGE_URLS ?? '').split(/[\s,]+/).filter(Boolean);
+  return urls.length ? urls : DEFAULT_FB_PAGES;
 }
 
 function loadNotifyConfig(env: NodeJS.ProcessEnv): NotifyConfig | undefined {
@@ -46,7 +60,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
   const dryRun = argv.includes('--dry-run') || env.DRY_RUN === '1' || env.DRY_RUN === 'true';
 
   const config: Config = {
-    fbPageUrl: env.FB_PAGE_URL?.trim() || 'https://www.facebook.com/allinuj',
+    fbPageUrls: loadFbPageUrls(env),
     fbCookies: env.FB_COOKIES?.trim() || undefined,
     requestDelayMs: Number(env.REQUEST_DELAY_MS ?? 2000),
     storePath: env.STORE_PATH?.trim() || 'data/events.json',
